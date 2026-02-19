@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RelayDocs — Admin Login</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0d0f14; --surface:#13161e; --border:#252a38; --accent:#00c2ff; --text:#e8eaf0; --muted:#6b7280; --error:#ff4d6d; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'IBM Plex Sans',sans-serif; min-height:100vh; display:flex; align-items:center; justify-content:center; }
+  body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(rgba(0,194,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,194,255,0.03) 1px,transparent 1px); background-size:40px 40px; pointer-events:none; }
+  .card { position:relative; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:48px 40px; width:380px; }
+  .logo { font-family:'IBM Plex Mono',monospace; font-size:1.1rem; font-weight:600; color:var(--accent); margin-bottom:6px; }
+  .logo span { color:var(--text); }
+  .sub { color:var(--muted); font-size:0.82rem; margin-bottom:36px; }
+  label { display:block; font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:6px; }
+  input { width:100%; background:#0d0f14; border:1px solid var(--border); color:var(--text); font-family:'IBM Plex Sans',sans-serif; font-size:0.9rem; padding:10px 14px; border-radius:6px; outline:none; transition:border-color 0.2s; margin-bottom:20px; }
+  input:focus { border-color:var(--accent); }
+  button { width:100%; background:var(--accent); color:#000; font-family:'IBM Plex Mono',monospace; font-size:0.85rem; font-weight:600; padding:12px; border:none; border-radius:6px; cursor:pointer; transition:all 0.2s; margin-top:4px; }
+  button:hover { background:#33d0ff; }
+  .error-msg { color:var(--error); font-size:0.8rem; margin-top:12px; text-align:center; display:none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">RELAY<span>DOCS</span></div>
+  <div class="sub">Admin Panel — Team Login</div>
+  <label>Username</label>
+  <input type="text" id="username" placeholder="your username" autocomplete="username">
+  <label>Password</label>
+  <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+  <button onclick="login()">Sign In →</button>
+  <div class="error-msg" id="errMsg">Invalid username or password.</div>
+</div>
+<script>
+  async function login() {
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+    const res = await fetch('/admin/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username, password})
+    });
+    const data = await res.json();
+    if (data.success) {
+      window.location.href = '/admin';
+    } else {
+      document.getElementById('errMsg').style.display = 'block';
+    }
+  }
+</script>
+</body>
+</html>

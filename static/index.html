@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RelayDocs — Protection Engineering Document Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0d0f14; --surface:#13161e; --surface2:#1a1e2a; --border:#252a38; --accent:#00c2ff; --accent2:#ff6b35; --text:#e8eaf0; --muted:#6b7280; --success:#00e09e; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'IBM Plex Sans',sans-serif; min-height:100vh; overflow-x:hidden; }
+  body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(rgba(0,194,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,194,255,0.03) 1px,transparent 1px); background-size:40px 40px; pointer-events:none; z-index:0; }
+  header { position:relative; z-index:10; padding:20px 40px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); background:rgba(13,15,20,0.8); backdrop-filter:blur(10px); }
+  .logo { font-family:'IBM Plex Mono',monospace; font-size:1rem; font-weight:600; letter-spacing:0.1em; color:var(--accent); }
+  .logo span { color:var(--text); }
+  .header-right { display:flex; align-items:center; gap:16px; }
+  .search-bar { display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:8px 16px; width:280px; transition:border-color 0.2s; }
+  .search-bar:focus-within { border-color:var(--accent); }
+  .search-bar input { background:none; border:none; outline:none; color:var(--text); font-family:'IBM Plex Sans',sans-serif; font-size:0.85rem; width:100%; }
+  .search-bar input::placeholder { color:var(--muted); }
+  .admin-link { font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:var(--muted); text-decoration:none; padding:6px 12px; border:1px solid var(--border); border-radius:5px; transition:all 0.2s; }
+  .admin-link:hover { border-color:var(--accent); color:var(--accent); }
+  .container { position:relative; z-index:1; max-width:900px; margin:0 auto; padding:60px 24px 80px; }
+  .breadcrumb { display:flex; align-items:center; gap:8px; margin-bottom:48px; font-family:'IBM Plex Mono',monospace; font-size:0.75rem; color:var(--muted); }
+  .breadcrumb-step { padding:4px 12px; border-radius:20px; border:1px solid var(--border); transition:all 0.3s; }
+  .breadcrumb-step.active { border-color:var(--accent); color:var(--accent); background:rgba(0,194,255,0.08); }
+  .breadcrumb-step.done { border-color:var(--success); color:var(--success); background:rgba(0,224,158,0.08); }
+  .breadcrumb-arrow { opacity:0.3; }
+  .step-label { font-family:'IBM Plex Mono',monospace; font-size:0.72rem; letter-spacing:0.15em; color:var(--accent); text-transform:uppercase; margin-bottom:12px; }
+  h1 { font-size:2rem; font-weight:300; line-height:1.2; margin-bottom:8px; }
+  h1 strong { font-weight:600; }
+  .subtitle { color:var(--muted); font-size:0.9rem; margin-bottom:40px; }
+  .card-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; }
+  .doc-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:24px 20px; cursor:pointer; transition:all 0.25s cubic-bezier(0.4,0,0.2,1); position:relative; overflow:hidden; animation:fadeUp 0.4s both; }
+  .doc-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:var(--accent); transform:scaleX(0); transition:transform 0.3s; }
+  .doc-card:hover { border-color:rgba(0,194,255,0.4); background:var(--surface2); transform:translateY(-3px); box-shadow:0 8px 24px rgba(0,194,255,0.08); }
+  .doc-card:hover::before { transform:scaleX(1); }
+  .card-icon { font-size:2rem; margin-bottom:14px; display:block; }
+  .card-title { font-family:'IBM Plex Mono',monospace; font-size:0.85rem; font-weight:600; margin-bottom:6px; }
+  .card-desc { font-size:0.78rem; color:var(--muted); line-height:1.5; }
+  .card-count { display:inline-block; margin-top:12px; font-family:'IBM Plex Mono',monospace; font-size:0.7rem; color:var(--accent); background:rgba(0,194,255,0.1); padding:2px 8px; border-radius:10px; }
+  .result-list { display:flex; flex-direction:column; gap:12px; }
+  .result-item { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:18px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px; animation:fadeUp 0.3s both; transition:all 0.2s; }
+  .result-item:hover { border-color:rgba(0,194,255,0.3); background:var(--surface2); }
+  .result-left { flex:1; }
+  .result-name { font-family:'IBM Plex Mono',monospace; font-size:0.9rem; font-weight:600; margin-bottom:4px; }
+  .result-meta { font-size:0.78rem; color:var(--muted); }
+  .result-tags { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .tag { font-family:'IBM Plex Mono',monospace; font-size:0.68rem; padding:2px 8px; border-radius:4px; background:rgba(255,107,53,0.12); color:var(--accent2); border:1px solid rgba(255,107,53,0.2); }
+  .tag.blue { background:rgba(0,194,255,0.1); color:var(--accent); border-color:rgba(0,194,255,0.2); }
+  .btn-download { background:var(--accent); color:#000; font-family:'IBM Plex Mono',monospace; font-size:0.75rem; font-weight:600; padding:8px 16px; border-radius:6px; border:none; cursor:pointer; white-space:nowrap; transition:all 0.2s; text-decoration:none; }
+  .btn-download:hover { background:#33d0ff; transform:scale(1.04); }
+  .btn-back { background:none; border:1px solid var(--border); color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:0.75rem; padding:8px 16px; border-radius:6px; cursor:pointer; margin-bottom:32px; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px; }
+  .btn-back:hover { border-color:var(--accent); color:var(--accent); }
+  .empty-state { text-align:center; padding:60px 24px; color:var(--muted); }
+  .empty-state .big { font-size:3rem; margin-bottom:16px; }
+  .selection-bar { background:rgba(0,194,255,0.05); border:1px solid rgba(0,194,255,0.15); border-radius:8px; padding:14px 20px; margin-bottom:32px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .sel-label { font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em; }
+  .sel-value { font-family:'IBM Plex Mono',monospace; font-size:0.82rem; color:var(--accent); font-weight:600; }
+  .sel-sep { color:var(--border); }
+  .screen { display:none; }
+  .screen.active { display:block; }
+  .loading { text-align:center; padding:40px; color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:0.8rem; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">RELAY<span>DOCS</span></div>
+  <div class="header-right">
+    <div class="search-bar">
+      <span>⌕</span>
+      <input type="text" placeholder="Quick search documents..." id="globalSearch" oninput="handleGlobalSearch(this.value)">
+    </div>
+    <a href="/admin" class="admin-link">⚙ Admin</a>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- STEP 1: Device -->
+  <div class="screen active" id="screen1">
+    <div class="breadcrumb">
+      <span class="breadcrumb-step active">01 Device</span>
+      <span class="breadcrumb-arrow">→</span>
+      <span class="breadcrumb-step">02 Doc Type</span>
+      <span class="breadcrumb-arrow">→</span>
+      <span class="breadcrumb-step">03 Results</span>
+    </div>
+    <div class="step-label">Step 01 of 03</div>
+    <h1>What device do you<br><strong>need help with?</strong></h1>
+    <p class="subtitle">Select the hardware or system you're working on.</p>
+    <div class="card-grid" id="deviceGrid"><div class="loading">Loading devices...</div></div>
+  </div>
+
+  <!-- STEP 2: Doc Type -->
+  <div class="screen" id="screen2">
+    <div class="breadcrumb">
+      <span class="breadcrumb-step done">01 Device</span>
+      <span class="breadcrumb-arrow">→</span>
+      <span class="breadcrumb-step active">02 Doc Type</span>
+      <span class="breadcrumb-arrow">→</span>
+      <span class="breadcrumb-step">03 Results</span>
+    </div>
+    <button class="btn-back" onclick="goBack(1)">← Back</button>
+    <div class="selection-bar">
+      <span class="sel-label">Device</span>
+      <span class="sel-value" id="bar-device">—</span>
+    </div>
+    <div class="step-label">Step 02 of 03</div>
+    <h1>What type of<br><strong>document do you need?</strong></h1>
+    <p class="subtitle">Choose the category that matches your task.</p>
+    <div class="card-grid" id="docTypeGrid"><div class="loading">Loading...</div></div>
+  </div>
+
+  <!-- STEP 3: Results -->
+  <div class="screen" id="screen3">
+    <div class="breadcrumb">
+      <span class="breadcrumb-step done">01 Device</span>
+      <span class="breadcrumb-arrow">→</span>
+      <span class="breadcrumb-step done">02 Doc Type</span>
+      <span class="breadcrumb-arrow">→</span>
+      <span class="breadcrumb-step active">03 Results</span>
+    </div>
+    <button class="btn-back" onclick="goBack(2)">← Back</button>
+    <div class="selection-bar">
+      <span class="sel-label">Device</span>
+      <span class="sel-value" id="bar-device2">—</span>
+      <span class="sel-sep">|</span>
+      <span class="sel-label">Type</span>
+      <span class="sel-value" id="bar-type">—</span>
+    </div>
+    <div class="step-label">Step 03 of 03</div>
+    <h1 id="resultsHeading">Results</h1>
+    <p class="subtitle" id="resultsSubtitle"></p>
+    <div class="result-list" id="resultList"></div>
+  </div>
+
+  <!-- Search Results -->
+  <div class="screen" id="screenSearch">
+    <button class="btn-back" onclick="clearSearch()">← Back to menu</button>
+    <div class="step-label">Search Results</div>
+    <h1>Results for <strong id="searchTerm"></strong></h1>
+    <br>
+    <div class="result-list" id="searchResultList"></div>
+  </div>
+
+</div>
+
+<script>
+  const TYPE_META = {
+    'Manual':           { icon:'📘', desc:'Full device manuals, technical specs & reference guides' },
+    'Configuration':    { icon:'⚙️', desc:'Settings files, parameter sheets & config templates' },
+    'Work Instruction': { icon:'📋', desc:'Step-by-step procedures your team has created' },
+  };
+
+  let selectedDevice = '';
+  let selectedDocType = '';
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  // ─── Step 1: Load devices from API ────────────────────────────────────────
+  async function loadDevices() {
+    const res     = await fetch('/api/devices');
+    const devices = await res.json();
+    const grid    = document.getElementById('deviceGrid');
+
+    if (!devices.length) {
+      grid.innerHTML = `<div class="empty-state"><div class="big">📂</div><p>No documents uploaded yet.<br>Ask your admin to add some!</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = devices.map((d, i) => `
+        <div class="doc-card" onclick="selectDevice('${d.name}')" style="animation-delay:${i*0.06}s">
+          <span class="card-icon">${d.icon || '📁'}</span>
+          <div class="card-title">${d.name}</div>
+          <div class="card-desc">${d.description || ''}</div>
+          <span class="card-count">${d.count} doc${d.count !== 1 ? 's' : ''}</span>
+        </div>`).join('');
+  }
+
+  // ─── Step 2: Load doc types ────────────────────────────────────────────────
+  async function selectDevice(device) {
+    selectedDevice = device;
+    document.getElementById('bar-device').textContent = device;
+    document.getElementById('bar-device2').textContent = device;
+    showScreen('screen2');
+
+    const res   = await fetch(`/api/doctypes?device=${encodeURIComponent(device)}`);
+    const types = await res.json();
+    const grid  = document.getElementById('docTypeGrid');
+
+    grid.innerHTML = types.map((t, i) => {
+      const meta = TYPE_META[t.doc_type] || { icon:'📄', desc:'Documentation' };
+      return `
+        <div class="doc-card" onclick="selectDocType('${t.doc_type}')" style="animation-delay:${i*0.06}s">
+          <span class="card-icon">${meta.icon}</span>
+          <div class="card-title">${t.doc_type}</div>
+          <div class="card-desc">${meta.desc}</div>
+          <span class="card-count">${t.count} doc${t.count !== 1 ? 's' : ''}</span>
+        </div>`;
+    }).join('');
+  }
+
+  // ─── Step 3: Load results ──────────────────────────────────────────────────
+  async function selectDocType(type) {
+    selectedDocType = type;
+    document.getElementById('bar-type').textContent = type;
+    document.getElementById('resultsSubtitle').textContent = `${selectedDevice} › ${type}`;
+    showScreen('screen3');
+
+    const res  = await fetch(`/api/documents?device=${encodeURIComponent(selectedDevice)}&type=${encodeURIComponent(type)}`);
+    const docs = await res.json();
+
+    document.getElementById('resultsHeading').innerHTML =
+      `Found <strong>${docs.length} document${docs.length !== 1 ? 's' : ''}</strong>`;
+    renderResults(docs, 'resultList');
+  }
+
+  function renderResults(docs, containerId) {
+    const list = document.getElementById(containerId);
+    if (!docs.length) {
+      list.innerHTML = `<div class="empty-state"><div class="big">📂</div><p>No documents found.<br>Check back after your admin uploads some.</p></div>`;
+      return;
+    }
+    list.innerHTML = docs.map((d, i) => `
+      <div class="result-item" style="animation-delay:${i*0.06}s">
+        <div class="result-left">
+          <div class="result-name">${d.title}</div>
+          <div class="result-meta">Uploaded: ${d.uploaded_at.slice(0,10)}${d.notes ? ' · ' + d.notes : ''}</div>
+          <div class="result-tags">
+            <span class="tag blue">${d.device}</span>
+            <span class="tag">${d.doc_type}</span>
+            ${d.version ? `<span class="tag blue">${d.version}</span>` : ''}
+          </div>
+        </div>
+        <a class="btn-download" href="/api/documents/${d.id}/file" target="_blank">↓ Open PDF</a>
+      </div>`).join('');
+  }
+
+  function goBack(step) {
+    if (step === 1) { showScreen('screen1'); loadDevices(); }
+    if (step === 2) showScreen('screen2');
+  }
+
+  // ─── Global search ────────────────────────────────────────────────────────
+  let searchTimeout;
+  function handleGlobalSearch(val) {
+    clearTimeout(searchTimeout);
+    if (!val.trim()) { clearSearch(); return; }
+    searchTimeout = setTimeout(async () => {
+      const res  = await fetch(`/api/documents?search=${encodeURIComponent(val)}`);
+      const docs = await res.json();
+      document.getElementById('searchTerm').textContent = `"${val}"`;
+      renderResults(docs, 'searchResultList');
+      showScreen('screenSearch');
+    }, 300);
+  }
+
+  function clearSearch() {
+    document.getElementById('globalSearch').value = '';
+    showScreen('screen1');
+  }
+
+  // Boot
+  loadDevices();
+</script>
+</body>
+</html>

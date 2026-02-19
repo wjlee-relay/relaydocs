@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RelayDocs — Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0d0f14; --surface:#13161e; --surface2:#1a1e2a; --border:#252a38; --accent:#00c2ff; --accent2:#ff6b35; --text:#e8eaf0; --muted:#6b7280; --success:#00e09e; --error:#ff4d6d; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'IBM Plex Sans',sans-serif; min-height:100vh; }
+  body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(rgba(0,194,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,194,255,0.03) 1px,transparent 1px); background-size:40px 40px; pointer-events:none; z-index:0; }
+  header { position:sticky; top:0; z-index:100; background:rgba(13,15,20,0.95); backdrop-filter:blur(10px); border-bottom:1px solid var(--border); padding:16px 40px; display:flex; align-items:center; justify-content:space-between; }
+  .logo { font-family:'IBM Plex Mono',monospace; font-size:0.95rem; font-weight:600; color:var(--accent); }
+  .logo span { color:var(--text); }
+  .logo-sub { font-size:0.7rem; color:var(--muted); margin-left:8px; }
+  .header-right { display:flex; align-items:center; gap:16px; }
+  .user-badge { font-family:'IBM Plex Mono',monospace; font-size:0.75rem; color:var(--muted); }
+  .btn-sm { background:none; border:1px solid var(--border); color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:0.72rem; padding:6px 12px; border-radius:5px; cursor:pointer; transition:all 0.2s; text-decoration:none; display:inline-block; }
+  .btn-sm:hover { border-color:var(--accent); color:var(--accent); }
+  .layout { position:relative; z-index:1; display:flex; min-height:calc(100vh - 57px); }
+  .sidebar { width:220px; flex-shrink:0; border-right:1px solid var(--border); padding:24px 0; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:10px 24px; font-size:0.85rem; color:var(--muted); cursor:pointer; transition:all 0.2s; border-left:2px solid transparent; }
+  .nav-item:hover { color:var(--text); background:var(--surface); }
+  .nav-item.active { color:var(--accent); border-left-color:var(--accent); background:rgba(0,194,255,0.05); }
+  .main { flex:1; padding:40px; overflow-y:auto; }
+  .panel { display:none; }
+  .panel.active { display:block; }
+  .panel-title { font-size:1.4rem; font-weight:600; margin-bottom:6px; }
+  .panel-sub { color:var(--muted); font-size:0.85rem; margin-bottom:32px; }
+  .form-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:32px; max-width:600px; }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .form-group { margin-bottom:20px; }
+  .form-group label { display:block; font-family:'IBM Plex Mono',monospace; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); margin-bottom:8px; }
+  .form-group input, .form-group select, .form-group textarea { width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); font-family:'IBM Plex Sans',sans-serif; font-size:0.88rem; padding:10px 14px; border-radius:6px; outline:none; transition:border-color 0.2s; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color:var(--accent); }
+  .form-group select option { background:var(--surface); }
+  .form-group textarea { resize:vertical; min-height:80px; }
+  .drop-zone { border:2px dashed var(--border); border-radius:8px; padding:32px; text-align:center; cursor:pointer; transition:all 0.2s; background:var(--bg); }
+  .drop-zone:hover, .drop-zone.dragover { border-color:var(--accent); background:rgba(0,194,255,0.04); }
+  .drop-zone-icon { font-size:2rem; margin-bottom:8px; }
+  .drop-zone-text { font-size:0.85rem; color:var(--muted); }
+  .drop-zone-text strong { color:var(--accent); }
+  .drop-zone input[type=file] { display:none; }
+  .file-selected { color:var(--success); font-size:0.82rem; margin-top:8px; font-family:'IBM Plex Mono',monospace; }
+  .btn-primary { background:var(--accent); color:#000; font-family:'IBM Plex Mono',monospace; font-size:0.82rem; font-weight:600; padding:12px 24px; border:none; border-radius:6px; cursor:pointer; transition:all 0.2s; }
+  .btn-primary:hover { background:#33d0ff; }
+  .btn-primary:disabled { opacity:0.5; cursor:not-allowed; }
+  .toast { position:fixed; bottom:32px; right:32px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:14px 20px; font-size:0.85rem; z-index:999; transform:translateY(80px); opacity:0; transition:all 0.3s; max-width:320px; }
+  .toast.show { transform:translateY(0); opacity:1; }
+  .toast.success { border-color:var(--success); color:var(--success); }
+  .toast.error { border-color:var(--error); color:var(--error); }
+  .docs-table { width:100%; border-collapse:collapse; }
+  .docs-table th { font-family:'IBM Plex Mono',monospace; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); text-align:left; padding:10px 16px; border-bottom:1px solid var(--border); }
+  .docs-table td { padding:14px 16px; border-bottom:1px solid rgba(37,42,56,0.6); font-size:0.85rem; }
+  .docs-table tr:hover td { background:var(--surface2); }
+  .tag { display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:0.68rem; padding:2px 8px; border-radius:4px; }
+  .tag-blue { background:rgba(0,194,255,0.1); color:var(--accent); border:1px solid rgba(0,194,255,0.2); }
+  .tag-orange { background:rgba(255,107,53,0.12); color:var(--accent2); border:1px solid rgba(255,107,53,0.2); }
+  .btn-delete { background:none; border:1px solid rgba(255,77,109,0.3); color:#ff4d6d; font-family:'IBM Plex Mono',monospace; font-size:0.68rem; padding:4px 10px; border-radius:4px; cursor:pointer; transition:all 0.2s; }
+  .btn-delete:hover { background:rgba(255,77,109,0.1); }
+  .btn-edit { background:none; border:1px solid rgba(0,194,255,0.3); color:var(--accent); font-family:'IBM Plex Mono',monospace; font-size:0.68rem; padding:4px 10px; border-radius:4px; cursor:pointer; transition:all 0.2s; margin-right:6px; }
+  .btn-edit:hover { background:rgba(0,194,255,0.1); }
+
+  /* Device cards */
+  .device-list { display:flex; flex-direction:column; gap:10px; max-width:600px; margin-bottom:32px; }
+  .device-row { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:14px 18px; display:flex; align-items:center; gap:14px; transition:all 0.2s; }
+  .device-row:hover { border-color:rgba(0,194,255,0.2); }
+  .drag-handle { color:var(--muted); cursor:grab; font-size:1rem; user-select:none; padding:0 4px; }
+  .drag-handle:active { cursor:grabbing; }
+  .device-row.dragging { opacity:0.4; border-style:dashed; }
+  .device-row.drag-over { border-color:var(--accent); background:rgba(0,194,255,0.05); }
+  .device-icon { font-size:1.4rem; width:32px; text-align:center; }
+  .device-info { flex:1; }
+  .device-name { font-family:'IBM Plex Mono',monospace; font-size:0.88rem; font-weight:600; }
+  .device-desc { font-size:0.75rem; color:var(--muted); margin-top:2px; }
+  .device-actions { display:flex; gap:6px; align-items:center; }
+
+  /* Edit modal */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:200; display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity 0.2s; }
+  .modal-overlay.show { opacity:1; pointer-events:all; }
+  .modal { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:32px; width:440px; max-width:90vw; }
+  .modal h3 { font-family:'IBM Plex Mono',monospace; font-size:0.9rem; color:var(--accent); margin-bottom:20px; }
+  .modal-actions { display:flex; gap:10px; margin-top:8px; }
+  .btn-cancel { background:none; border:1px solid var(--border); color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:0.8rem; padding:10px 20px; border-radius:6px; cursor:pointer; }
+  .btn-cancel:hover { border-color:var(--accent); color:var(--accent); }
+
+  /* Add device form */
+  .add-device-form { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:24px; max-width:600px; }
+  .add-device-form h3 { font-family:'IBM Plex Mono',monospace; font-size:0.85rem; color:var(--accent); margin-bottom:18px; }
+  .icon-hint { font-size:0.72rem; color:var(--muted); margin-top:4px; }
+
+  /* Users */
+  .user-card { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:16px 20px; display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; max-width:600px; }
+  .user-name { font-family:'IBM Plex Mono',monospace; font-size:0.88rem; }
+  .user-meta { font-size:0.75rem; color:var(--muted); margin-top:3px; }
+  .add-user-form { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:24px; max-width:440px; margin-top:24px; }
+  .add-user-form h3 { font-size:0.9rem; margin-bottom:18px; font-family:'IBM Plex Mono',monospace; color:var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <span class="logo">RELAY<span>DOCS</span></span>
+    <span class="logo-sub">Admin Panel</span>
+  </div>
+  <div class="header-right">
+    <span class="user-badge">👤 {{ username }}</span>
+    <a href="/" class="btn-sm">← View Site</a>
+    <a href="/admin/logout" class="btn-sm">Log Out</a>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="nav-item active" onclick="showPanel('upload', this)"><span>⬆️</span> Upload Doc</div>
+    <div class="nav-item" onclick="showPanel('documents', this)"><span>📂</span> All Documents</div>
+    <div class="nav-item" onclick="showPanel('devices', this)"><span>⚙️</span> Manage Devices</div>
+    <div class="nav-item" onclick="showPanel('users', this)"><span>👥</span> Team Members</div>
+  </nav>
+
+  <div class="main">
+
+    <!-- Upload -->
+    <div class="panel active" id="panel-upload">
+      <div class="panel-title">Upload a Document</div>
+      <div class="panel-sub">Add a new PDF and tag it so users can find it.</div>
+      <div class="form-card">
+        <div class="form-group">
+          <label>Document Title *</label>
+          <input type="text" id="title" placeholder="e.g. SIPROTEC 5 — Commissioning Procedure V2">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Device / Hardware *</label>
+            <select id="device"><option value="">— Select device —</option></select>
+          </div>
+          <div class="form-group">
+            <label>Document Type *</label>
+            <select id="doc_type">
+              <option value="">— Select type —</option>
+              <option value="Manual">Manual</option>
+              <option value="Configuration">Configuration</option>
+              <option value="Work Instruction">Work Instruction</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Version (optional)</label>
+          <input type="text" id="version" placeholder="e.g. V1.3">
+        </div>
+        <div class="form-group">
+          <label>Notes (optional)</label>
+          <textarea id="notes" placeholder="Brief description..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>PDF File *</label>
+          <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+            <div class="drop-zone-icon">📄</div>
+            <div class="drop-zone-text">Drag & drop PDF here or <strong>click to browse</strong></div>
+            <input type="file" id="fileInput" accept=".pdf" onchange="fileChosen(this)">
+            <div class="file-selected" id="fileLabel"></div>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="uploadDoc()" id="uploadBtn">Upload Document</button>
+      </div>
+    </div>
+
+    <!-- Documents -->
+    <div class="panel" id="panel-documents">
+      <div class="panel-title">All Documents</div>
+      <div class="panel-sub">Manage everything currently in the portal.</div>
+      <table class="docs-table">
+        <thead><tr><th>Title</th><th>Device</th><th>Type</th><th>Version</th><th>Uploaded</th><th>By</th><th></th></tr></thead>
+        <tbody id="docsBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Devices -->
+    <div class="panel" id="panel-devices">
+      <div class="panel-title">Manage Devices</div>
+      <div class="panel-sub">Add, rename, delete, or drag to reorder devices shown on the portal.</div>
+
+      <div class="device-list" id="deviceList"></div>
+
+      <div class="add-device-form">
+        <h3>+ Add New Device</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Device Name *</label>
+            <input type="text" id="newDeviceName" placeholder="e.g. DIGSI 5">
+          </div>
+          <div class="form-group">
+            <label>Icon (emoji)</label>
+            <input type="text" id="newDeviceIcon" placeholder="💻" maxlength="4">
+            <div class="icon-hint">Paste any emoji — ⚡ 🔌 💻 🛡️ 📡 🔧</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description (optional)</label>
+          <input type="text" id="newDeviceDesc" placeholder="Short description shown on the portal">
+        </div>
+        <button class="btn-primary" onclick="addDevice()">Add Device</button>
+      </div>
+    </div>
+
+    <!-- Users -->
+    <div class="panel" id="panel-users">
+      <div class="panel-title">Team Members</div>
+      <div class="panel-sub">People who can log in and manage documents.</div>
+      <div id="usersList"></div>
+      <div class="add-user-form">
+        <h3>+ Add Team Member</h3>
+        <div class="form-group"><label>Username</label><input type="text" id="newUsername" placeholder="e.g. john.smith"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="newPassword" placeholder="Set a strong password"></div>
+        <button class="btn-primary" onclick="addUser()">Create Account</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Edit Device Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h3>✏️ Edit Device</h3>
+    <input type="hidden" id="editDeviceId">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Device Name *</label>
+        <input type="text" id="editDeviceName" placeholder="Device name">
+      </div>
+      <div class="form-group">
+        <label>Icon (emoji)</label>
+        <input type="text" id="editDeviceIcon" placeholder="📁" maxlength="4">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <input type="text" id="editDeviceDesc" placeholder="Short description">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="saveDeviceEdit()">Save Changes</button>
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── Panels ────────────────────────────────────────────────────────────────
+  function showPanel(name, el) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    if (el) el.classList.add('active');
+    if (name === 'documents') loadDocs();
+    if (name === 'devices')   loadDevices();
+    if (name === 'users')     loadUsers();
+    if (name === 'upload')    populateDeviceDropdown();
+  }
+
+  function toast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'toast show ' + type;
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  // ── Upload ────────────────────────────────────────────────────────────────
+  async function populateDeviceDropdown() {
+    const res     = await fetch('/admin/devices');
+    const devices = await res.json();
+    const sel     = document.getElementById('device');
+    const current = sel.value;
+    sel.innerHTML = '<option value="">— Select device —</option>' +
+      devices.map(d => `<option value="${d.name}" ${d.name===current?'selected':''}>${d.icon} ${d.name}</option>`).join('');
+  }
+
+  function fileChosen(input) {
+    document.getElementById('fileLabel').textContent = input.files[0] ? '✓ ' + input.files[0].name : '';
+  }
+  function dragOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('dragover'); }
+  function dragLeave() { document.getElementById('dropZone').classList.remove('dragover'); }
+  function dropFile(e) {
+    e.preventDefault(); document.getElementById('dropZone').classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === 'application/pdf') {
+      const input = document.getElementById('fileInput');
+      const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files; fileChosen(input);
+    } else { toast('Please drop a PDF file', 'error'); }
+  }
+
+  async function uploadDoc() {
+    const title   = document.getElementById('title').value.trim();
+    const device  = document.getElementById('device').value;
+    const doctype = document.getElementById('doc_type').value;
+    const version = document.getElementById('version').value.trim();
+    const notes   = document.getElementById('notes').value.trim();
+    const file    = document.getElementById('fileInput').files[0];
+    if (!title || !device || !doctype || !file) { toast('Fill all required fields and choose a PDF', 'error'); return; }
+    const btn = document.getElementById('uploadBtn');
+    btn.disabled = true; btn.textContent = 'Uploading...';
+    const fd = new FormData();
+    fd.append('title',title); fd.append('device',device); fd.append('doc_type',doctype);
+    fd.append('version',version); fd.append('notes',notes); fd.append('file',file);
+    const res  = await fetch('/admin/upload', {method:'POST', body:fd});
+    const data = await res.json();
+    btn.disabled = false; btn.textContent = 'Upload Document';
+    if (data.success) {
+      toast('✓ ' + data.message);
+      ['title','version','notes'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('device').value = '';
+      document.getElementById('doc_type').value = '';
+      document.getElementById('fileInput').value = '';
+      document.getElementById('fileLabel').textContent = '';
+    } else { toast(data.error || 'Upload failed', 'error'); }
+  }
+
+  // ── Documents ─────────────────────────────────────────────────────────────
+  async function loadDocs() {
+    const res  = await fetch('/admin/documents');
+    const docs = await res.json();
+    const body = document.getElementById('docsBody');
+    if (!docs.length) {
+      body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:40px">No documents yet</td></tr>'; return;
+    }
+    body.innerHTML = docs.map(d => `
+      <tr>
+        <td>${d.title}</td>
+        <td><span class="tag tag-blue">${d.device}</span></td>
+        <td><span class="tag tag-orange">${d.doc_type}</span></td>
+        <td style="color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:0.78rem">${d.version||'—'}</td>
+        <td style="color:var(--muted);font-size:0.78rem">${d.uploaded_at.slice(0,10)}</td>
+        <td style="color:var(--muted);font-size:0.78rem">${d.uploaded_by||'—'}</td>
+        <td><button class="btn-delete" onclick="deleteDoc(${d.id},'${d.title.replace(/'/g,"\\'")}')">Delete</button></td>
+      </tr>`).join('');
+  }
+
+  async function deleteDoc(id, title) {
+    if (!confirm(`Delete "${title}"?\nThis cannot be undone.`)) return;
+    const res = await fetch('/admin/documents/'+id, {method:'DELETE'});
+    const data = await res.json();
+    if (data.success) { toast('Document deleted'); loadDocs(); }
+    else toast(data.error||'Delete failed','error');
+  }
+
+  // ── Devices ───────────────────────────────────────────────────────────────
+  let dragSrcId = null;
+
+  async function loadDevices() {
+    const res     = await fetch('/admin/devices');
+    const devices = await res.json();
+    const list    = document.getElementById('deviceList');
+    if (!devices.length) {
+      list.innerHTML = '<p style="color:var(--muted);font-size:0.85rem">No devices yet. Add one below.</p>'; return;
+    }
+    list.innerHTML = devices.map(d => `
+      <div class="device-row" draggable="true" data-id="${d.id}"
+           ondragstart="dragStart(event,${d.id})"
+           ondragover="dragOverRow(event)"
+           ondragleave="dragLeaveRow(event)"
+           ondrop="dropRow(event,${d.id})">
+        <span class="drag-handle" title="Drag to reorder">⠿</span>
+        <span class="device-icon">${d.icon}</span>
+        <div class="device-info">
+          <div class="device-name">${d.name}</div>
+          <div class="device-desc">${d.description || '<em style="opacity:0.4">No description</em>'}</div>
+        </div>
+        <div class="device-actions">
+          <span class="tag tag-blue" style="margin-right:6px">${d.count} doc${d.count!==1?'s':''}</span>
+          <button class="btn-edit" onclick="openEditModal(${d.id},'${d.name.replace(/'/g,"\\'")}','${d.icon}','${(d.description||'').replace(/'/g,"\\'")}')">✏️ Edit</button>
+          <button class="btn-delete" onclick="deleteDevice(${d.id},'${d.name.replace(/'/g,"\\'")}')">Delete</button>
+        </div>
+      </div>`).join('');
+  }
+
+  // Drag to reorder
+  function dragStart(e, id) {
+    dragSrcId = id;
+    e.currentTarget.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  }
+  function dragOverRow(e) {
+    e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+    e.currentTarget.classList.add('drag-over');
+  }
+  function dragLeaveRow(e) { e.currentTarget.classList.remove('drag-over'); }
+  async function dropRow(e, targetId) {
+    e.preventDefault();
+    e.currentTarget.classList.remove('drag-over');
+    if (dragSrcId === targetId) return;
+    // Collect current order, swap src and target
+    const rows  = [...document.querySelectorAll('.device-row')];
+    const order = rows.map(r => parseInt(r.dataset.id));
+    const srcIdx = order.indexOf(dragSrcId);
+    const tgtIdx = order.indexOf(targetId);
+    order.splice(srcIdx, 1); order.splice(tgtIdx, 0, dragSrcId);
+    await fetch('/admin/devices/reorder', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({order})});
+    loadDevices();
+  }
+
+  async function addDevice() {
+    const name = document.getElementById('newDeviceName').value.trim();
+    const icon = document.getElementById('newDeviceIcon').value.trim() || '📁';
+    const desc = document.getElementById('newDeviceDesc').value.trim();
+    if (!name) { toast('Device name is required', 'error'); return; }
+    const res  = await fetch('/admin/devices', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name,icon,description:desc})});
+    const data = await res.json();
+    if (data.success) {
+      toast('✓ Device added');
+      document.getElementById('newDeviceName').value = '';
+      document.getElementById('newDeviceIcon').value = '';
+      document.getElementById('newDeviceDesc').value = '';
+      loadDevices();
+    } else toast(data.error||'Failed','error');
+  }
+
+  function openEditModal(id, name, icon, desc) {
+    document.getElementById('editDeviceId').value   = id;
+    document.getElementById('editDeviceName').value = name;
+    document.getElementById('editDeviceIcon').value = icon;
+    document.getElementById('editDeviceDesc').value = desc;
+    document.getElementById('editModal').classList.add('show');
+  }
+  function closeModal() { document.getElementById('editModal').classList.remove('show'); }
+
+  async function saveDeviceEdit() {
+    const id   = document.getElementById('editDeviceId').value;
+    const name = document.getElementById('editDeviceName').value.trim();
+    const icon = document.getElementById('editDeviceIcon').value.trim() || '📁';
+    const desc = document.getElementById('editDeviceDesc').value.trim();
+    if (!name) { toast('Device name is required','error'); return; }
+    const res  = await fetch('/admin/devices/'+id, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name,icon,description:desc})});
+    const data = await res.json();
+    if (data.success) { toast('✓ Device updated'); closeModal(); loadDevices(); }
+    else toast(data.error||'Update failed','error');
+  }
+
+  async function deleteDevice(id, name) {
+    if (!confirm(`Delete device "${name}"?\n\nNote: you cannot delete a device that has documents.`)) return;
+    const res  = await fetch('/admin/devices/'+id, {method:'DELETE'});
+    const data = await res.json();
+    if (data.success) { toast('Device deleted'); loadDevices(); }
+    else toast(data.error||'Delete failed','error');
+  }
+
+  // ── Users ─────────────────────────────────────────────────────────────────
+  async function loadUsers() {
+    const res   = await fetch('/admin/users');
+    const users = await res.json();
+    document.getElementById('usersList').innerHTML = users.map(u => `
+      <div class="user-card">
+        <div><div class="user-name">👤 ${u.username}</div><div class="user-meta">Joined ${u.created.slice(0,10)}</div></div>
+        <button class="btn-delete" onclick="deleteUser(${u.id},'${u.username}')">Remove</button>
+      </div>`).join('');
+  }
+
+  async function addUser() {
+    const username = document.getElementById('newUsername').value.trim();
+    const password = document.getElementById('newPassword').value;
+    if (!username || !password) { toast('Fill in both fields','error'); return; }
+    const res  = await fetch('/admin/users', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username,password})});
+    const data = await res.json();
+    if (data.success) {
+      toast('✓ User created');
+      document.getElementById('newUsername').value = '';
+      document.getElementById('newPassword').value = '';
+      loadUsers();
+    } else toast(data.error||'Failed','error');
+  }
+
+  async function deleteUser(id, name) {
+    if (!confirm(`Remove "${name}" from the team?`)) return;
+    const res  = await fetch('/admin/users/'+id, {method:'DELETE'});
+    const data = await res.json();
+    if (data.success) { toast('User removed'); loadUsers(); }
+    else toast(data.error||'Failed','error');
+  }
+
+  // Boot
+  populateDeviceDropdown();
+</script>
+</body>
+</html>
